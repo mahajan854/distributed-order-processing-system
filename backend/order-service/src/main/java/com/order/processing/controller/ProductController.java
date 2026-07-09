@@ -18,6 +18,14 @@ public class ProductController {
     private final ProductService productService;
 
 
+    @PostMapping
+    public Product addProduct(@RequestBody Product product) {
+
+        return productService.addProduct(product);
+
+    }
+
+
     @GetMapping
     public List<Product> getProducts() {
 

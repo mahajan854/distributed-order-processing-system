@@ -10,11 +10,20 @@ import com.order.processing.service.ProductService;
 
 import lombok.RequiredArgsConstructor;
 
+
 @Service
 @RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
+
+
+    @Override
+    public Product addProduct(Product product) {
+
+        return productRepository.save(product);
+
+    }
 
 
     @Override
