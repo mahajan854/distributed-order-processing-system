@@ -12,12 +12,17 @@ import org.springframework.transaction.annotation.Transactional;
 import com.order.processing.dto.OrderDetailsResponse;
 import com.order.processing.dto.OrderRequest;
 import com.order.processing.dto.OrderResponse;
+import com.order.processing.dto.PaymentEvent;
 
 import com.order.processing.entity.Order;
 import com.order.processing.entity.OrderHistory;
 import com.order.processing.entity.Product;
 
 import com.order.processing.enums.OrderStatus;
+
+import com.order.processing.exception.ResourceNotFoundException;
+
+import com.order.processing.kafka.PaymentProducer;
 
 import com.order.processing.repository.OrderHistoryRepository;
 import com.order.processing.repository.OrderRepository;
@@ -38,18 +43,27 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderHistoryRepository orderHistoryRepository;
 
+    private final PaymentProducer paymentProducer;
+
 
     @Override
     @Transactional
     public OrderResponse createOrder(OrderRequest request) {
 
+
         Product product = productRepository.findById(request.getProductId())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() -> 
+                    new ResourceNotFoundException("Product not found")
+                );
 
 
         if(product.getStock() < request.getQuantity()) {
 
-            return new OrderResponse(null,"FAILED","Product out of stock");
+            return new OrderResponse(
+                    null,
+                    "FAILED",
+                    "Product out of stock"
+            );
 
         }
 
@@ -58,7 +72,9 @@ public class OrderServiceImpl implements OrderService {
 
 
         BigDecimal totalAmount = product.getPrice()
-                .multiply(BigDecimal.valueOf(request.getQuantity()));
+                .multiply(
+                    BigDecimal.valueOf(request.getQuantity())
+                );
 
 
         Order order = new Order();
@@ -95,6 +111,17 @@ public class OrderServiceImpl implements OrderService {
 
 
 
+        PaymentEvent event = new PaymentEvent();
+
+        event.setOrderId(order.getId());
+
+        event.setTransactionId("TXN-" + order.getId());
+
+
+        paymentProducer.sendPayment(event);
+
+
+
         return new OrderResponse(
                 order.getId(),
                 order.getStatus().name(),
@@ -102,6 +129,7 @@ public class OrderServiceImpl implements OrderService {
         );
 
     }
+
 
 
 
@@ -116,11 +144,15 @@ public class OrderServiceImpl implements OrderService {
 
 
 
+
     @Override
     public OrderDetailsResponse getOrderById(Long id) {
 
+
         Order order = orderRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() ->
+                    new ResourceNotFoundException("Order not found")
+                );
 
 
         return new OrderDetailsResponse(
@@ -132,12 +164,16 @@ public class OrderServiceImpl implements OrderService {
 
 
 
+
     @Override
     @Transactional
     public OrderResponse cancelOrder(Long id) {
 
+
         Order order = orderRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() ->
+                    new ResourceNotFoundException("Order not found")
+                );
 
 
         String oldStatus = order.getStatus().name();

@@ -13,6 +13,8 @@ import com.order.processing.entity.Product;
 import com.order.processing.enums.OrderStatus;
 import com.order.processing.enums.PaymentStatus;
 
+import com.order.processing.exception.ResourceNotFoundException;
+
 import com.order.processing.repository.OrderRepository;
 import com.order.processing.repository.PaymentRepository;
 import com.order.processing.repository.ProductRepository;
@@ -60,7 +62,9 @@ public class PaymentServiceImpl implements PaymentService {
 
 
         Order order = orderRepository.findById(request.getOrderId())
-                .orElseThrow(() -> new RuntimeException("Order not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Order not found")
+                );
 
 
         Payment payment = new Payment();
@@ -79,7 +83,7 @@ public class PaymentServiceImpl implements PaymentService {
 
             order.setStatus(OrderStatus.CONFIRMED);
 
-        }
+        } 
         else {
 
             payment.setStatus(PaymentStatus.FAILED);
@@ -88,7 +92,9 @@ public class PaymentServiceImpl implements PaymentService {
 
 
             Product product = productRepository.findById(order.getProductId())
-                    .orElseThrow();
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("Product not found")
+                    );
 
 
             product.setStock(
@@ -110,7 +116,7 @@ public class PaymentServiceImpl implements PaymentService {
         return new PaymentResponse(
                 order.getId(),
                 payment.getStatus().name(),
-                "Webhook processed"
+                "Payment processed successfully"
         );
 
     }
