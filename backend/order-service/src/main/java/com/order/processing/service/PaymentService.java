@@ -8,4 +8,6 @@ public interface PaymentService {
 
     PaymentResponse processPayment(PaymentRequest request);
 
+    PaymentResponse paymentWebhook(PaymentRequest request);
+
 }

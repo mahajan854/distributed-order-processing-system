@@ -1,7 +1,5 @@
 package com.order.processing.service.impl;
 
-import java.util.Random;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,12 +8,14 @@ import com.order.processing.dto.PaymentResponse;
 
 import com.order.processing.entity.Order;
 import com.order.processing.entity.Payment;
+import com.order.processing.entity.Product;
 
 import com.order.processing.enums.OrderStatus;
 import com.order.processing.enums.PaymentStatus;
 
 import com.order.processing.repository.OrderRepository;
 import com.order.processing.repository.PaymentRepository;
+import com.order.processing.repository.ProductRepository;
 
 import com.order.processing.service.PaymentService;
 
@@ -30,17 +30,37 @@ public class PaymentServiceImpl implements PaymentService {
 
     private final OrderRepository orderRepository;
 
+    private final ProductRepository productRepository;
+
 
     @Override
     @Transactional
     public PaymentResponse processPayment(PaymentRequest request) {
 
+        return paymentWebhook(request);
+
+    }
+
+
+
+    @Override
+    @Transactional
+    public PaymentResponse paymentWebhook(PaymentRequest request) {
+
+
+        if(paymentRepository.existsByTransactionId(request.getTransactionId())) {
+
+            return new PaymentResponse(
+                    request.getOrderId(),
+                    "DUPLICATE",
+                    "Payment already processed"
+            );
+
+        }
+
 
         Order order = orderRepository.findById(request.getOrderId())
                 .orElseThrow(() -> new RuntimeException("Order not found"));
-
-
-        boolean success = new Random().nextInt(100) < 70;
 
 
         Payment payment = new Payment();
@@ -48,6 +68,9 @@ public class PaymentServiceImpl implements PaymentService {
         payment.setOrderId(order.getId());
 
         payment.setTransactionId(request.getTransactionId());
+
+
+        boolean success = Math.random() > 0.3;
 
 
         if(success) {
@@ -63,6 +86,18 @@ public class PaymentServiceImpl implements PaymentService {
 
             order.setStatus(OrderStatus.FAILED);
 
+
+            Product product = productRepository.findById(order.getProductId())
+                    .orElseThrow();
+
+
+            product.setStock(
+                    product.getStock() + order.getQuantity()
+            );
+
+
+            productRepository.save(product);
+
         }
 
 
@@ -71,10 +106,11 @@ public class PaymentServiceImpl implements PaymentService {
         orderRepository.save(order);
 
 
+
         return new PaymentResponse(
                 order.getId(),
                 payment.getStatus().name(),
-                "Payment processed"
+                "Webhook processed"
         );
 
     }
