@@ -15,15 +15,26 @@ import com.order.processing.enums.OrderStatus;
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
 
-    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+    Page<Order> findByStatus(
+            OrderStatus status,
+            Pageable pageable
+    );
 
 
-    Page<Order> findByUserId(Long userId, Pageable pageable);
+    Page<Order> findByUserId(
+            Long userId,
+            Pageable pageable
+    );
 
 
     List<Order> findByStatusAndCreatedAtBefore(
             OrderStatus status,
             LocalDateTime time
+    );
+
+
+    Long countByStatus(
+            OrderStatus status
     );
 
 }
